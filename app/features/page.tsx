@@ -700,13 +700,14 @@ export default function FeaturesPage() {
 
             {/* Interactive mini preview */}
             <div className="p-4 rounded-2xl bg-[#FFFBEB]/50 border border-[#D97706]/20 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs font-bold text-[#5A6A66]">{t("features_step4_try", "Try it: See how family gets notified")}</span>
-                <div className="flex gap-1.5 p-1 bg-[#F6F8F7] rounded-full border border-[#D5DFDC]">
+                <div className="flex max-w-full flex-wrap gap-1.5 p-1 bg-[#F6F8F7] rounded-full border border-[#D5DFDC]">
                   <Button
                     onClick={() => setCaregiverView("normal")}
                     variant={caregiverView === "normal" ? "secondary" : "outline"}
                     size="sm"
+                    className="min-h-[44px] whitespace-nowrap"
                   >
                     {t("features_step4_normal", "Normal")}
                   </Button>
@@ -714,6 +715,7 @@ export default function FeaturesPage() {
                     onClick={() => setCaregiverView("alert")}
                     variant={caregiverView === "alert" ? "destructive" : "outline"}
                     size="sm"
+                    className="min-h-[44px] whitespace-nowrap"
                   >
                     {t("features_step4_alert", "3-Day Alert")}
                   </Button>

@@ -44,10 +44,10 @@ export default function EmergencyPage() {
     <div className="max-w-xl mx-auto space-y-6 py-6 pb-36 sm:pb-44 px-3 sm:px-4">
       {/* Header */}
       <ScrollReveal direction="down">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 min-h-[48px] px-4 py-2.5 rounded-2xl bg-white hover:bg-[#E6F4F1] font-bold text-[#0B534B] text-sm sm:text-base transition-colors border border-[#D5DFDC] shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#0B534B]"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-[#E6F4F1] font-bold text-[#0B534B] text-sm sm:w-auto sm:justify-start sm:text-base transition-colors border border-[#D5DFDC] shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#0B534B]"
           >
             <ArrowLeft className="w-4 h-4 text-[#0B534B]" />
             <span>{t("Back to Dashboard") || "Back to Dashboard"}</span>
@@ -56,6 +56,7 @@ export default function EmergencyPage() {
           <VoiceButton
             textToRead={audioGuidance}
             buttonLabel={t("Read Instructions") || "Listen"}
+            className="min-h-11"
           />
         </div>
       </ScrollReveal>

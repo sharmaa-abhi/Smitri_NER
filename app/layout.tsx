@@ -49,7 +49,7 @@ export default function RootLayout({
               <PWAProvider>
                 <ScrollProgressBar />
                 <Navbar />
-                <main className="flex-1 w-full max-w-[1536px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col">
+                <main className="flex-1 w-full min-w-0 max-w-[1536px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col">
                   {children}
                 </main>
                 <AccessibilityDock />

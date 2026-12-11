@@ -843,23 +843,23 @@ export default function BlogPage() {
                 </div>
 
                 {/* Footer Metadata & Multi-action Bar */}
-                <div className="pt-5 mt-5 border-t border-[#D5DFDC]/60 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
+                <div className="pt-5 mt-5 border-t border-[#D5DFDC]/60 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <div className="w-7 h-7 rounded-full bg-[#E6F4F1] text-[#0B534B] flex items-center justify-center font-black text-xs border border-[#93CEC5]">
                       {article.author.avatar}
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-[#111615] leading-none">{article.author.name}</p>
-                      <p className="text-[10px] text-[#7A8D88] mt-0.5">{article.date}</p>
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-bold text-[#111615] leading-none">{article.author.name}</p>
+                      <p className="break-words text-[10px] text-[#7A8D88] mt-0.5">{article.date}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
                     {/* WhatsApp 1-Click Family Share */}
                     <button
                       type="button"
                       onClick={(e) => handleWhatsAppShare(article, e)}
-                      className="w-8 h-8 rounded-full bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] flex items-center justify-center transition-colors cursor-pointer border border-[#25D366]/20"
+                      className="w-8 h-8 min-h-[44px] min-w-[44px] rounded-full bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] flex items-center justify-center transition-colors cursor-pointer border border-[#25D366]/20"
                       title="Share with Family on WhatsApp"
                       aria-label="Share on WhatsApp"
                     >
@@ -869,7 +869,7 @@ export default function BlogPage() {
                     <button
                       type="button"
                       onClick={(e) => handleShare(article, e)}
-                      className="w-8 h-8 rounded-full hover:bg-[#F6F8F7] text-[#7A8D88] hover:text-[#0B534B] flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-8 h-8 min-h-[44px] min-w-[44px] rounded-full hover:bg-[#F6F8F7] text-[#7A8D88] hover:text-[#0B534B] flex items-center justify-center transition-colors cursor-pointer"
                       title="Copy link"
                       aria-label="Share article"
                     >
@@ -886,7 +886,7 @@ export default function BlogPage() {
                         setReaderViewMode("article");
                         setActiveArticle(article);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-[#E6F4F1] hover:bg-[#0B534B] text-[#0B534B] hover:text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[#E6F4F1] hover:bg-[#0B534B] text-[#0B534B] hover:text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
                     >
                       <span>Read</span>
                       <ArrowRight className="w-3.5 h-3.5" />

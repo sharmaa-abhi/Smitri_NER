@@ -86,7 +86,7 @@ export default function AccessibilityDock() {
   return (
     <aside 
       aria-label="Senior Accessibility and Quick SOS Tools"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-3 pointer-events-auto print:hidden"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-3 pointer-events-auto print:hidden"
     >
       {/* Expanded Accessibility Menu */}
       {isOpen && (
@@ -94,15 +94,15 @@ export default function AccessibilityDock() {
           role="dialog"
           aria-modal="false"
           aria-label="Senior Visual and Audio Accessibility Settings"
-          className="bg-white/95 backdrop-blur-2xl border-2 border-[#0B534B]/30 rounded-3xl p-5 shadow-[0_16px_50px_rgba(11,83,75,0.25)] w-[310px] sm:w-[340px] space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] max-w-[310px] overflow-y-auto bg-white/95 backdrop-blur-2xl border-2 border-[#0B534B]/30 rounded-3xl p-5 shadow-[0_16px_50px_rgba(11,83,75,0.25)] sm:w-[340px] space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-[#D5DFDC]">
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B534B] to-[#10B981] flex items-center justify-center text-white shadow-xs">
                 <HeartHandshake className="w-5 h-5 text-white" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-black text-[#111615] leading-tight">
                   {t("Senior Assist") || "Senior Assist"}
                 </h3>
@@ -114,7 +114,7 @@ export default function AccessibilityDock() {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="w-8 h-8 rounded-full hover:bg-[#F6F8F7] flex items-center justify-center text-[#5A6A66] hover:text-[#111615] transition-colors cursor-pointer"
+              className="w-[44px] h-[44px] rounded-full hover:bg-[#F6F8F7] flex items-center justify-center text-[#5A6A66] hover:text-[#111615] transition-colors cursor-pointer"
               aria-label="Close Assist menu"
             >
               <X className="w-4 h-4" />
@@ -138,11 +138,11 @@ export default function AccessibilityDock() {
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() => handleSetFont("normal")}
-                className={`py-2 px-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                className={`min-h-[48px] w-full whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-black transition-all cursor-pointer ${
                   fontSizeLevel === "normal"
                     ? "bg-[#0B534B] text-white border-[#0B534B] shadow-xs scale-102"
                     : "bg-[#F6F8F7] text-[#111615] border-[#D5DFDC] hover:bg-[#EBF0EE]"
@@ -153,7 +153,7 @@ export default function AccessibilityDock() {
               <button
                 type="button"
                 onClick={() => handleSetFont("large")}
-                className={`py-2 px-2 rounded-xl text-xs sm:text-sm font-black border transition-all cursor-pointer ${
+                className={`min-h-[48px] w-full whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-black transition-all cursor-pointer ${
                   fontSizeLevel === "large"
                     ? "bg-[#0B534B] text-white border-[#0B534B] shadow-xs scale-102"
                     : "bg-[#F6F8F7] text-[#111615] border-[#D5DFDC] hover:bg-[#EBF0EE]"
@@ -164,7 +164,7 @@ export default function AccessibilityDock() {
               <button
                 type="button"
                 onClick={() => handleSetFont("xlarge")}
-                className={`py-2 px-2 rounded-xl text-sm sm:text-base font-black border transition-all cursor-pointer ${
+                className={`min-h-[48px] w-full whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-black transition-all cursor-pointer ${
                   fontSizeLevel === "xlarge"
                     ? "bg-[#0B534B] text-white border-[#0B534B] shadow-xs scale-102"
                     : "bg-[#F6F8F7] text-[#111615] border-[#D5DFDC] hover:bg-[#EBF0EE]"
@@ -176,10 +176,10 @@ export default function AccessibilityDock() {
           </div>
 
           {/* 2. High Contrast View Toggle */}
-          <div className="flex items-center justify-between p-3 rounded-2xl bg-[#F6F8F7] border border-[#D5DFDC]">
-            <div className="flex items-center gap-2.5">
-              <Eye className="w-4 h-4 text-[#0B534B]" />
-              <div>
+          <div className="flex flex-col gap-3 p-3 rounded-2xl bg-[#F6F8F7] border border-[#D5DFDC] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[#0B534B]" />
+              <div className="min-w-0">
                 <span className="text-xs font-bold text-[#111615] block">
                   {t("High Contrast View") || "High Contrast View"}
                 </span>
@@ -191,15 +191,15 @@ export default function AccessibilityDock() {
             <button
               type="button"
               onClick={handleToggleContrast}
-              className={`w-11 h-6 rounded-full transition-colors relative p-0.5 cursor-pointer ${
+              className={`relative flex h-[44px] w-[56px] shrink-0 items-center rounded-full p-[4px] transition-colors cursor-pointer ${
                 highContrast ? "bg-[#0B534B]" : "bg-gray-300"
               }`}
               aria-label="Toggle High Contrast View"
               aria-pressed={highContrast}
             >
               <div 
-                className={`w-5 h-5 rounded-full bg-white transition-transform ${
-                  highContrast ? "translate-x-5" : "translate-x-0"
+                className={`h-[24px] w-[24px] rounded-full bg-white transition-transform ${
+                  highContrast ? "translate-x-[24px]" : "translate-x-0"
                 }`}
               />
             </button>
@@ -209,7 +209,7 @@ export default function AccessibilityDock() {
           <button
             type="button"
             onClick={handleVoiceAssistance}
-            className="w-full py-2.5 px-3 rounded-2xl bg-[#E6F4F1] hover:bg-[#D4EFEA] text-[#0B534B] border border-[#93CEC5] text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 px-3 rounded-2xl bg-[#E6F4F1] hover:bg-[#D4EFEA] text-[#0B534B] border border-[#93CEC5] text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Volume2 className="w-4 h-4 text-[#0B534B]" />
             <span>{t("Listen to Audio Guide") || "Voice Assistant Sunayein"}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
@@ -24,6 +24,21 @@ export default function Navbar() {
   const { t } = useLanguage();
   const { user, isLoggedIn, isLoaded, logout } = useAuth();
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
+
   // Guest/Visitor navigation links (Clean & focused)
   const guestNav = [
     { name: t("nav_home") || "Home", href: "/" },
@@ -44,11 +59,11 @@ export default function Navbar() {
   const currentNav = isLoaded && isLoggedIn ? authNav : guestNav;
 
   return (
-    <header className="sticky top-3 sm:top-4 z-50 px-3 sm:px-6 lg:px-8 xl:px-10 w-full max-w-[1536px] 2xl:max-w-[1720px] mx-auto mb-4 sm:mb-6 pointer-events-none transition-all duration-300 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none">
+    <header className="sticky top-3 sm:top-4 z-50 overflow-x-clip px-3 sm:px-6 lg:px-8 xl:px-10 w-full max-w-[1536px] 2xl:max-w-[1720px] mx-auto mb-4 sm:mb-6 pointer-events-none transition-all duration-300 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none">
       <div className="relative">
         {/* Subtle Ambient Gradient Aura behind Floating Navbar */}
         <div 
-          className="absolute -inset-x-4 -top-3 h-20 -z-10 pointer-events-none overflow-hidden blur-2xl opacity-65 transition-opacity"
+          className="absolute -inset-x-3 sm:-inset-x-4 -top-3 h-20 -z-10 pointer-events-none overflow-hidden blur-2xl opacity-65 transition-opacity"
           aria-hidden="true"
         >
           <div className="w-full h-full relative">
@@ -181,25 +196,25 @@ export default function Navbar() {
         </div>
 
         {/* MOBILE & TABLET FLOATING CAPSULE (< lg: 1024px) */}
-        <div className="lg:hidden flex items-center justify-between gap-2 p-2 sm:px-4 sm:py-2.5 rounded-[24px] bg-white/90 backdrop-blur-xl border border-white/80 shadow-[0_4px_20px_-2px_rgba(11,83,75,0.08),0_1px_3px_rgba(0,0,0,0.02)] pointer-events-auto">
+        <div className="lg:hidden flex min-w-0 items-center justify-between gap-1 p-1.5 sm:gap-2 sm:px-4 sm:py-2.5 rounded-[24px] bg-white/90 backdrop-blur-xl border border-white/80 shadow-[0_4px_20px_-2px_rgba(11,83,75,0.08),0_1px_3px_rgba(0,0,0,0.02)] pointer-events-auto">
           
           {/* Brand Logo */}
           <Link 
             href="/" 
-            className="flex items-center gap-2 group flex-shrink-0 cursor-pointer"
+            className="flex min-w-0 shrink items-center gap-2 group cursor-pointer"
             aria-label="Smitri_NER Home"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0B534B] via-[#0E685E] to-[#10B981] text-white flex items-center justify-center shadow-xs">
               <Brain className="w-4 h-4 text-white" />
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-base sm:text-lg font-black tracking-tight text-[#0B534B]">Smitri</span>
-              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[#E6F4F1] text-[#0B534B] border border-[#93CEC5]/60">NER</span>
+            <div className="flex min-w-0 items-center gap-1">
+              <span className="truncate text-sm sm:text-lg font-black tracking-tight text-[#0B534B]">Smitri</span>
+              <span className="hidden min-[360px]:inline rounded-md border border-[#93CEC5]/60 bg-[#E6F4F1] px-1.5 py-0.5 text-[10px] font-black text-[#0B534B]">NER</span>
             </div>
           </Link>
 
           {/* Right Mobile Actions: Language + Dashboard CTA + Menu Toggle */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <div className="hidden sm:block">
               <LanguageSelector buttonVariant="translucent" />
             </div>
@@ -207,12 +222,12 @@ export default function Navbar() {
             {/* Emergency SOS quick pill on mobile */}
             <Link
               href="/emergency"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-black text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 min-h-[38px] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-black text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 cursor-pointer"
               title={t("nav_emergency") || "Emergency SOS"}
               aria-label={t("nav_emergency") || "Emergency SOS"}
             >
               <ShieldAlert className="w-3.5 h-3.5 text-red-600 animate-pulse" />
-              <span>SOS</span>
+              <span className="hidden min-[360px]:inline">SOS</span>
             </Link>
 
             <Show when="signed-in">
@@ -224,9 +239,11 @@ export default function Navbar() {
               <SignInButton mode="modal">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs font-black text-white bg-gradient-to-r from-[#0B534B] to-[#10B981] shadow-[0_2px_10px_rgba(11,83,75,0.25)] min-h-[38px] cursor-pointer"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs font-black text-white bg-gradient-to-r from-[#0B534B] to-[#10B981] shadow-[0_2px_10px_rgba(11,83,75,0.25)] cursor-pointer"
+                  aria-label="Sign In"
                 >
-                  <span>Sign In</span>
+                  <LogIn className="h-4 w-4 sm:hidden" />
+                  <span className="hidden sm:inline">Sign In</span>
                 </button>
               </SignInButton>
             </Show>
@@ -236,9 +253,10 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center p-2 rounded-full border border-[#D5DFDC] bg-white/80 hover:bg-[#E6F4F1] transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-full border border-[#D5DFDC] bg-white/80 hover:bg-[#E6F4F1] transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
               aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 text-[#111615]" /> : <Menu className="w-5 h-5 text-[#111615]" />}
             </button>
@@ -247,7 +265,7 @@ export default function Navbar() {
 
         {/* MOBILE GLASSMORPHIC DRAWER SHEET */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-3 bg-white/95 backdrop-blur-2xl border border-white/80 rounded-[28px] p-5 sm:p-6 shadow-[0_20px_60px_rgba(11,83,75,0.18)] space-y-4 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-auto">
+          <div id="mobile-nav-drawer" className="lg:hidden mt-3 max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-white/80 rounded-[28px] p-5 sm:p-6 shadow-[0_20px_60px_rgba(11,83,75,0.18)] space-y-4 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-auto">
             
             {/* Regional Dialect Selector Row */}
             <div className="flex items-center justify-between pb-3 border-b border-[#EBF0EE]">

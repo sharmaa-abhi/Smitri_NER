@@ -345,16 +345,16 @@ function GameArenaContent() {
       
       {/* ─── 1. Spacious Top Header & Navigation Bar ─── */}
       <header className="bg-white p-5 sm:p-6 rounded-2xl border border-[#D5DFDC] shadow-[0_2px_12px_rgba(11,83,75,0.06)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+        <div className="flex min-w-0 flex-col items-stretch gap-3.5 sm:flex-row sm:items-center">
           <Link
             href="/games"
-            className="min-h-[48px] px-4 py-2.5 bg-[#E6F4F1] hover:bg-[#D4EFEA] rounded-xl text-[#0B534B] font-bold text-base transition-colors border border-[#93CEC5] inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-[#0B534B]"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 px-4 py-2.5 bg-[#E6F4F1] hover:bg-[#D4EFEA] rounded-xl text-[#0B534B] font-bold text-base transition-colors border border-[#93CEC5] focus-visible:ring-2 focus-visible:ring-[#0B534B] sm:w-auto"
             aria-label="Back to all games"
           >
             <ArrowLeft className="w-5 h-5" />
             <span>Back to Games</span>
           </Link>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111615] tracking-tight">
               {currentInfo.title}
             </h1>
