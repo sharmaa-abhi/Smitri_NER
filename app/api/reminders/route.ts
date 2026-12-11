@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
   getDbForUserAsync,
@@ -5,7 +6,12 @@ import {
   updateReminderStatusForUserAsync,
   Reminder,
 } from '@/lib/db';
-import { resolveAuthenticatedUser, sanitizeText, unauthorizedResponse } from '@/lib/apiAuth';
+import {
+  parseJsonObject,
+  resolveAuthenticatedUser,
+  sanitizeText,
+  unauthorizedResponse,
+} from '@/lib/apiAuth';
 
 const ALLOWED_CATEGORIES = new Set<Reminder['category']>([
   'MEDICINE',
@@ -44,13 +50,16 @@ export async function POST(req: Request) {
       return unauthorizedResponse();
     }
 
-    const body = await req.json();
-    const title = sanitizeText(body?.title, 140);
-    const time = sanitizeText(body?.time, 32);
-    const notes = sanitizeText(body?.notes, 280);
-    const dosage = sanitizeText(body?.dosage, 80);
-    const category = ALLOWED_CATEGORIES.has(body?.category) ? body.category : 'MEDICINE';
-    const priority = ALLOWED_PRIORITIES.has(body?.priority) ? body.priority : 'ROUTINE';
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
+    const title = sanitizeText(body.title, 140);
+    const time = sanitizeText(body.time, 32);
+    const notes = sanitizeText(body.notes, 280);
+    const dosage = sanitizeText(body.dosage, 80);
+    const category = ALLOWED_CATEGORIES.has(body.category) ? body.category : 'MEDICINE';
+    const priority = ALLOWED_PRIORITIES.has(body.priority) ? body.priority : 'ROUTINE';
 
     if (!title || !time) {
       return NextResponse.json({ error: 'Title and time are required' }, { status: 400 });
@@ -63,7 +72,7 @@ export async function POST(req: Request) {
     const resolvedUserId = db.users[0]?.id || principal.userId;
 
     const newReminder: Reminder = {
-      id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `rem-${Date.now()}-${randomUUID().slice(0, 8)}`,
       userId: resolvedUserId,
       title,
       time,
@@ -89,9 +98,12 @@ export async function PATCH(req: Request) {
       return unauthorizedResponse();
     }
 
-    const body = await req.json();
-    const id = sanitizeText(body?.id, 100);
-    const isCompleted = body?.isCompleted;
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
+    const id = sanitizeText(body.id, 100);
+    const isCompleted = body.isCompleted;
 
     if (!id || typeof isCompleted !== 'boolean') {
       return NextResponse.json({ error: 'Valid reminder id and isCompleted boolean are required' }, { status: 400 });

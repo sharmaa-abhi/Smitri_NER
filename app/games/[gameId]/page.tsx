@@ -117,7 +117,8 @@ function GameArenaContent() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const userId = user?.id || 'guest';
-  const gameId = (params?.gameId as GameId) || 'memory-match';
+  const rawGameId = typeof params?.gameId === 'string' ? params.gameId : 'memory-match';
+  const gameId: GameId = (rawGameId in GAME_METADATA ? rawGameId : 'memory-match') as GameId;
 
   // Read current progress from persistent storage
   const [progress, setProgress] = useState<GameProgressData>(() => 

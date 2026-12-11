@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDbForUserAsync, addCaregiverAlertAsync, CaregiverAlert } from '@/lib/db';
 import { dispatchCaregiverAlert, CaregiverAlertPayload } from '@/lib/alerts';
 import {
+  parseJsonObject,
   resolveAuthenticatedUser,
   sanitizePhone,
   sanitizeText,
@@ -28,7 +30,10 @@ export async function POST(req: Request) {
       return unauthorizedResponse();
     }
 
-    const body = await req.json();
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
     const db = await getDbForUserAsync(principal.userId, {
       email: principal.email,
       name: principal.name,
@@ -58,7 +63,7 @@ export async function POST(req: Request) {
     const dispatchResults = await dispatchCaregiverAlert(payload);
 
     const newAlert: CaregiverAlert = {
-      id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `alert-${Date.now()}-${randomUUID().slice(0, 8)}`,
       userId: user.id,
       type:
         payload.alertType === 'MISSED_MEDICINE'

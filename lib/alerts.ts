@@ -62,6 +62,7 @@ export async function dispatchCaregiverAlert(
       const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
           chat_id: tgChatId,
           text: messageText,

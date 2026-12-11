@@ -35,8 +35,9 @@ export default function EmergencyPage() {
   const emergencyPhone = user?.emergencyPhone || '+91 98765 43210';
 
   const handleCall = (label: string, number: string) => {
-    setCallInitiated(`Calling ${label} at ${number}...`);
-    window.location.href = `tel:${number}`;
+    const safeNumber = number.replace(/[^+\d]/g, '') || '112';
+    setCallInitiated(`Calling ${label} at ${safeNumber}...`);
+    window.location.href = `tel:${safeNumber}`;
     setTimeout(() => setCallInitiated(null), 5000);
   };
 

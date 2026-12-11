@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
   getDbForUserAsync,
@@ -10,6 +11,7 @@ import { evaluateCognitivePerformance, analyzeSustainedDecline } from '@/lib/sco
 import {
   clampNumber,
   isValidGameId,
+  parseJsonObject,
   resolveAuthenticatedUser,
   sanitizeText,
   unauthorizedResponse,
@@ -38,8 +40,11 @@ export async function POST(req: Request) {
       return unauthorizedResponse();
     }
 
-    const body = await req.json();
-    const rawGameId = body?.gameId;
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
+    const rawGameId = body.gameId;
     if (!isValidGameId(rawGameId)) {
       return NextResponse.json({ error: 'Invalid gameId' }, { status: 400 });
     }
@@ -68,7 +73,7 @@ export async function POST(req: Request) {
     const userId = db.users[0]?.id || principal.userId;
 
     const newSession: GameSession = {
-      id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `s-${Date.now()}-${randomUUID().slice(0, 8)}`,
       userId,
       gameId: rawGameId as GameId,
       gameTitle: safeTitle,
@@ -95,7 +100,7 @@ export async function POST(req: Request) {
     const declineAnalysis = analyzeSustainedDecline(recentScores);
     if (declineAnalysis.hasDecline) {
       const alert: CaregiverAlert = {
-        id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: `alert-${Date.now()}-${randomUUID().slice(0, 8)}`,
         userId,
         type: 'PERFORMANCE_DECLINE',
         message: declineAnalysis.explanation,

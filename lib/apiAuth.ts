@@ -53,6 +53,20 @@ export function unauthorizedResponse() {
   );
 }
 
+export async function parseJsonObject(
+  req: Request
+): Promise<Record<string, any> | null> {
+  try {
+    const body = await req.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return null;
+    }
+    return body as Record<string, any>;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolves the authenticated caller on the server.
  * Priority:

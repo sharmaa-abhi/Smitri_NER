@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDbForUserAsync, upsertUserForUserAsync, User } from '@/lib/db';
 import {
   clampNumber,
+  parseJsonObject,
   resolveAuthenticatedUser,
   sanitizePhone,
   sanitizeText,
@@ -35,9 +36,9 @@ export async function PUT(req: Request) {
       return unauthorizedResponse();
     }
 
-    const body = await req.json();
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return NextResponse.json({ error: 'Invalid request payload' }, { status: 400 });
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
     }
 
     // Strict allowlist of editable profile fields to prevent mass assignment

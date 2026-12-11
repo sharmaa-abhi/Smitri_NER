@@ -472,7 +472,7 @@ export default function BlogPage() {
     const origin = window.location.origin;
     const url = `${origin}/blog#${article.slug}`;
     const text = `*${article.title}*\n\nClinical Geriatric Insight from Smitri_NER:\n${article.summary}\n\nRecommended Practice: ${article.content.clinicalTakeaways[0] || "Daily memory stimulation"}\n\nRead the full doctor-reviewed guide here:\n${url}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   };
 
   const handleListen = (article: Article) => {
