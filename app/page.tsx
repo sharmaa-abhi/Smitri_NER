@@ -738,8 +738,16 @@ export default function HomePage() {
       {/* INTERACTIVE DEMO VIDEO / WALKTHROUGH MODAL                                */}
       {/* ========================================================================= */}
       {showDemoVideoModal && (
-        <div className="fixed inset-0 bg-[#042420]/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl border border-[#D5DFDC] space-y-6">
+        <div
+          className="fixed inset-0 bg-[#042420]/70 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Smitri_NER Platform Demo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowDemoVideoModal(false);
+          }}
+        >
+          <div className="bg-white rounded-3xl p-5 sm:p-8 max-w-xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-[#D5DFDC] space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-[#0B534B] font-bold text-sm tracking-wider">{t("modal_demo_badge") || "Interactive Walkthrough"}</span>
@@ -747,7 +755,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setShowDemoVideoModal(false)}
-                className="p-2 rounded-full hover:bg-[#E6F4F1] text-[#5A6A66] transition-colors"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-[#E6F4F1] text-[#5A6A66] transition-colors cursor-pointer"
                 aria-label={t("modal_demo_close") || "Close"}
               >
                 <X className="w-5 h-5" />
@@ -767,18 +775,18 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <Link
                 href="/dashboard"
                 onClick={() => setShowDemoVideoModal(false)}
-                className="flex-1 py-3 px-4 bg-[#0B534B] hover:bg-[#08433C] text-white rounded-xl font-bold text-center shadow-md transition-colors"
+                className="flex-1 min-h-[44px] flex items-center justify-center py-3 px-4 bg-[#0B534B] hover:bg-[#08433C] text-white rounded-xl font-bold text-center shadow-md transition-colors"
               >
                 {t("modal_demo_launch") || "Launch Working Prototype →"}
               </Link>
               <button
                 type="button"
                 onClick={() => setShowDemoVideoModal(false)}
-                className="px-4 py-3 bg-[#E6F4F1] hover:bg-[#E6F4F1]/80 text-[#0B534B] rounded-xl font-bold transition-colors"
+                className="min-h-[44px] px-4 py-3 bg-[#E6F4F1] hover:bg-[#E6F4F1]/80 text-[#0B534B] rounded-xl font-bold transition-colors cursor-pointer"
               >
                 {t("modal_demo_close") || "Close"}
               </button>

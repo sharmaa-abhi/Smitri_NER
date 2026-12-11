@@ -1,31 +1,77 @@
 import { NextResponse } from 'next/server';
-import { getDbAsync, addReminderAsync, updateReminderStatusAsync, Reminder } from '@/lib/db';
+import {
+  getDbForUserAsync,
+  addReminderAsync,
+  updateReminderStatusForUserAsync,
+  Reminder,
+} from '@/lib/db';
+import { resolveAuthenticatedUser, sanitizeText, unauthorizedResponse } from '@/lib/apiAuth';
+
+const ALLOWED_CATEGORIES = new Set<Reminder['category']>([
+  'MEDICINE',
+  'WATER',
+  'EXERCISE',
+  'DOCTOR',
+  'CUSTOM',
+]);
+
+const ALLOWED_PRIORITIES = new Set<'HIGH' | 'ROUTINE'>(['HIGH', 'ROUTINE']);
 
 export async function GET() {
-  const db = await getDbAsync();
-  return NextResponse.json({ reminders: db.reminders });
+  try {
+    const principal = await resolveAuthenticatedUser();
+    if (!principal) {
+      return unauthorizedResponse();
+    }
+
+    const db = await getDbForUserAsync(principal.userId, {
+      email: principal.email,
+      name: principal.name,
+    });
+    return NextResponse.json(
+      { reminders: db.reminders },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  } catch {
+    return NextResponse.json({ error: 'Failed to load reminders' }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {
   try {
+    const principal = await resolveAuthenticatedUser();
+    if (!principal) {
+      return unauthorizedResponse();
+    }
+
     const body = await req.json();
-    const { title, time, category, notes, dosage, priority } = body;
+    const title = sanitizeText(body?.title, 140);
+    const time = sanitizeText(body?.time, 32);
+    const notes = sanitizeText(body?.notes, 280);
+    const dosage = sanitizeText(body?.dosage, 80);
+    const category = ALLOWED_CATEGORIES.has(body?.category) ? body.category : 'MEDICINE';
+    const priority = ALLOWED_PRIORITIES.has(body?.priority) ? body.priority : 'ROUTINE';
 
     if (!title || !time) {
       return NextResponse.json({ error: 'Title and time are required' }, { status: 400 });
     }
 
-    const db = await getDbAsync();
+    const db = await getDbForUserAsync(principal.userId, {
+      email: principal.email,
+      name: principal.name,
+    });
+    const resolvedUserId = db.users[0]?.id || principal.userId;
+
     const newReminder: Reminder = {
-      id: `rem-${Date.now()}`,
-      userId: db.users[0]?.id || 'user_kamla',
+      id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: resolvedUserId,
       title,
       time,
-      category: category || 'MEDICINE',
+      category,
       isCompleted: false,
-      notes: notes || '',
-      dosage: dosage || '',
-      priority: priority || 'ROUTINE',
+      notes,
+      dosage,
+      priority,
     };
 
     await addReminderAsync(newReminder);
@@ -38,19 +84,31 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const body = await req.json();
-    const { id, isCompleted } = body;
+    const principal = await resolveAuthenticatedUser();
+    if (!principal) {
+      return unauthorizedResponse();
+    }
 
-    const db = await getDbAsync();
-    const reminder = db.reminders.find(r => r.id === id);
-    if (!reminder) {
+    const body = await req.json();
+    const id = sanitizeText(body?.id, 100);
+    const isCompleted = body?.isCompleted;
+
+    if (!id || typeof isCompleted !== 'boolean') {
+      return NextResponse.json({ error: 'Valid reminder id and isCompleted boolean are required' }, { status: 400 });
+    }
+
+    const db = await getDbForUserAsync(principal.userId, {
+      email: principal.email,
+      name: principal.name,
+    });
+    const resolvedUserId = db.users[0]?.id || principal.userId;
+
+    const updated = await updateReminderStatusForUserAsync(id, resolvedUserId, isCompleted);
+    if (!updated) {
       return NextResponse.json({ error: 'Reminder not found' }, { status: 404 });
     }
 
-    await updateReminderStatusAsync(id, isCompleted);
-    reminder.isCompleted = isCompleted;
-
-    return NextResponse.json({ success: true, reminder });
+    return NextResponse.json({ success: true, reminder: updated });
   } catch {
     return NextResponse.json({ error: 'Failed to update reminder' }, { status: 500 });
   }

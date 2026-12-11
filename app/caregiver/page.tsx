@@ -38,7 +38,7 @@ export default function CaregiverPortalPage() {
   const [alertSending, setAlertSending] = useState(false);
   const [alertResult, setAlertResult] = useState<any>(null);
 
-  const handleTriggerTestAlert = async (type: string = 'SUSTAINED_DECLINE') => {
+  const handleTriggerTestAlert = async (type: 'SUSTAINED_DECLINE' | 'MISSED_MEDICINE' = 'SUSTAINED_DECLINE') => {
     setAlertSending(true);
     setAlertResult(null);
     try {
@@ -56,12 +56,19 @@ export default function CaregiverPortalPage() {
         }),
       });
       const result = await res.json();
-      setAlertResult(result);
-      fetch('/api/dashboard')
-        .then((r) => r.json())
-        .then((d) => setData(d));
+      if (!res.ok) {
+        setAlertResult({ error: result?.error || 'Please sign in to dispatch caregiver alerts.' });
+      } else {
+        setAlertResult(result);
+        const dashRes = await fetch('/api/dashboard');
+        if (dashRes.ok) {
+          const d = await dashRes.json();
+          setData(d);
+        }
+      }
     } catch (err) {
       console.error(err);
+      setAlertResult({ error: 'Network error while dispatching alert.' });
     } finally {
       setAlertSending(false);
     }
@@ -69,9 +76,9 @@ export default function CaregiverPortalPage() {
 
   useEffect(() => {
     fetch('/api/dashboard')
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((res) => {
-        setData(res);
+        if (res) setData(res);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -108,15 +115,20 @@ export default function CaregiverPortalPage() {
   const completedReminders = reminders.filter((r: any) => r.isCompleted).length;
   const reminderRate = reminders.length ? Math.round((completedReminders / reminders.length) * 100) : 100;
 
-  const trendData = [
-    { day: 'Mon', score: 72 },
-    { day: 'Tue', score: 75 },
-    { day: 'Wed', score: 78 },
-    { day: 'Thu', score: 74 },
-    { day: 'Fri', score: 69 },
-    { day: 'Sat', score: 65 },
-    { day: 'Sun', score: 62 },
-  ];
+  const trendData = recent7.length > 0
+    ? recent7.map((s: any) => ({
+        day: new Date(s.timestamp).toLocaleDateString(undefined, { weekday: 'short' }),
+        score: Math.round(s.score),
+      }))
+    : [
+        { day: 'Mon', score: 72 },
+        { day: 'Tue', score: 75 },
+        { day: 'Wed', score: 78 },
+        { day: 'Thu', score: 74 },
+        { day: 'Fri', score: 69 },
+        { day: 'Sat', score: 65 },
+        { day: 'Sun', score: 62 },
+      ];
 
   return (
     <div className="space-y-8 pb-36 sm:pb-44 max-w-5xl mx-auto">
@@ -279,7 +291,7 @@ export default function CaregiverPortalPage() {
             <button
               type="button"
               disabled={alertSending}
-              onClick={() => handleTriggerTestAlert('MEDICATION_MISSED')}
+              onClick={() => handleTriggerTestAlert('MISSED_MEDICINE')}
               className="min-h-[48px] px-5 py-2.5 bg-[#0B534B] hover:bg-[#08433C] text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B534B]"
             >
               <Send className="w-4 h-4" />
@@ -297,8 +309,14 @@ export default function CaregiverPortalPage() {
           </div>
 
           {alertResult && (
-            <div className="p-3.5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl text-sm font-semibold text-[#065F46]">
-              ✓ Alert dispatched successfully. Status recorded in audit log.
+            <div
+              className={`p-3.5 rounded-xl text-sm font-semibold border ${
+                alertResult.error
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+              }`}
+            >
+              {alertResult.error ? alertResult.error : '✓ Alert dispatched successfully. Status recorded in audit log.'}
             </div>
           )}
         </div>

@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import { playChime, stopVoicePrompt } from "@/lib/audioPrompts";
 import { useLanguage } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 
 export default function AccessibilityDock() {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [fontSizeLevel, setFontSizeLevel] = useState<"normal" | "large" | "xlarge">("normal");
   const [highContrast, setHighContrast] = useState(false);
@@ -81,12 +83,27 @@ export default function AccessibilityDock() {
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
+  const emergencyName = user?.emergencyName || "Caregiver";
+  const rawPhone = user?.emergencyPhone || "+91 98765 43210";
+  const telDigits = rawPhone.replace(/[^+\d]/g, "");
+  const waDigits = rawPhone.replace(/\D/g, "");
+  const patientName = user?.name || "Family Member";
+
   if (!mounted) return null;
 
   return (
     <aside 
       aria-label="Senior Accessibility and Quick SOS Tools"
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-3 pointer-events-auto print:hidden"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-3 sm:right-6 z-40 flex flex-col items-end gap-3 pointer-events-auto print:hidden"
     >
       {/* Expanded Accessibility Menu */}
       {isOpen && (
@@ -94,7 +111,7 @@ export default function AccessibilityDock() {
           role="dialog"
           aria-modal="false"
           aria-label="Senior Visual and Audio Accessibility Settings"
-          className="max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] max-w-[310px] overflow-y-auto bg-white/95 backdrop-blur-2xl border-2 border-[#0B534B]/30 rounded-3xl p-5 shadow-[0_16px_50px_rgba(11,83,75,0.25)] sm:w-[340px] space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="max-h-[calc(100dvh-10rem)] lg:max-h-[calc(100dvh-6rem)] w-[calc(100vw-1.5rem)] max-w-[320px] overflow-y-auto bg-white/95 backdrop-blur-2xl border-2 border-[#0B534B]/30 rounded-3xl p-5 shadow-[0_16px_50px_rgba(11,83,75,0.25)] sm:w-[340px] space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-[#D5DFDC]">
@@ -218,18 +235,18 @@ export default function AccessibilityDock() {
           {/* 4. Emergency Caregiver 1-Tap Dial & WhatsApp */}
           <div className="pt-2 border-t border-[#D5DFDC] space-y-2">
             <a
-              href="tel:9876543210"
-              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#B91C1C] hover:to-[#991B1B] text-white text-xs font-black flex items-center justify-center gap-2 shadow-md transition-all active:scale-98 cursor-pointer"
+              href={`tel:${telDigits}`}
+              className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#B91C1C] hover:to-[#991B1B] text-white text-xs font-black flex items-center justify-center gap-2 shadow-md transition-all active:scale-98 cursor-pointer"
             >
-              <PhoneCall className="w-4 h-4 animate-bounce" />
-              <span>1-Tap Call Son (Rahul) • Emergency</span>
+              <PhoneCall className="w-4 h-4 animate-bounce shrink-0" />
+              <span className="truncate">1-Tap Call {emergencyName} • Emergency</span>
             </a>
 
             <a
-              href="https://wa.me/919876543210?text=Hello%20Rahul,%20Kamla%20Devi%20needs%20assistance%20via%20Smitri."
+              href={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Hello ${emergencyName}, ${patientName} needs assistance via Smitri.`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-2 px-3 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] border border-[#25D366]/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] border border-[#25D366]/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
               <span>WhatsApp Family Alert</span>
@@ -245,7 +262,7 @@ export default function AccessibilityDock() {
           playChime("start");
           setIsOpen((prev) => !prev);
         }}
-        className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-[#0B534B] via-[#0E685E] to-[#10B981] text-white shadow-[0_8px_28px_rgba(11,83,75,0.38)] hover:shadow-[0_10px_36px_rgba(11,83,75,0.48)] hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-white/70 cursor-pointer"
+        className="group min-h-[48px] min-w-[48px] flex items-center justify-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-[#0B534B] via-[#0E685E] to-[#10B981] text-white shadow-[0_8px_28px_rgba(11,83,75,0.38)] hover:shadow-[0_10px_36px_rgba(11,83,75,0.48)] hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-white/70 cursor-pointer"
         aria-label="Open Senior Accessibility and Emergency Dial"
         aria-expanded={isOpen}
       >

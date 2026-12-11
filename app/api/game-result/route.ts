@@ -1,58 +1,82 @@
 import { NextResponse } from 'next/server';
-import { getDbAsync, addGameSessionAsync, addCaregiverAlertAsync, GameSession, CaregiverAlert } from '@/lib/db';
+import {
+  getDbForUserAsync,
+  addGameSessionAsync,
+  addCaregiverAlertAsync,
+  GameSession,
+  CaregiverAlert,
+} from '@/lib/db';
 import { evaluateCognitivePerformance, analyzeSustainedDecline } from '@/lib/scoring';
+import {
+  clampNumber,
+  isValidGameId,
+  resolveAuthenticatedUser,
+  sanitizeText,
+  unauthorizedResponse,
+} from '@/lib/apiAuth';
+import { GameId } from '@/types/games';
+
+const GAME_TITLES_MAP: Record<string, string> = {
+  'memory-match': 'Memory Match',
+  'sequence-memory': 'Sequence Memory',
+  'different-one': 'Find the Different One',
+  'grocery-basket': 'Grocery Basket Recall',
+  'number-trail': 'Number Trail',
+  'pattern-match': 'Matrix Pattern Recall',
+  'sound-word-match': 'Daily Word & Sound Match',
+  'clock-reading': 'Clock Face Match',
+  'rhyme-completion': 'Rhyme & Word Completion',
+  'routine-timeline': 'Daily Routine Timeline',
+  'currency-calc': 'Rupee Tally & Market Math',
+  'color-stroop': 'Color & Word Reflex',
+};
 
 export async function POST(req: Request) {
   try {
+    const principal = await resolveAuthenticatedUser();
+    if (!principal) {
+      return unauthorizedResponse();
+    }
+
     const body = await req.json();
-    const {
-      gameId,
-      gameTitle,
-      accuracy,
-      responseTimeSec,
-      expectedTimeSec,
-      mistakes,
-      totalAttempts,
-      currentDifficulty
-    } = body;
+    const rawGameId = body?.gameId;
+    if (!isValidGameId(rawGameId)) {
+      return NextResponse.json({ error: 'Invalid gameId' }, { status: 400 });
+    }
+
+    const accuracy = clampNumber(body?.accuracy, 0, 100, 0);
+    const responseTimeSec = clampNumber(body?.responseTimeSec, 0.1, 3600, 20);
+    const expectedTimeSec = clampNumber(body?.expectedTimeSec, 1, 3600, 20);
+    const mistakes = Math.round(clampNumber(body?.mistakes, 0, 500, 0));
+    const totalAttempts = Math.round(clampNumber(body?.totalAttempts, 1, 1000, mistakes + 4));
+    const currentDifficulty = Math.round(clampNumber(body?.currentDifficulty, 1, 5, 1));
+    const safeTitle = sanitizeText(body?.gameTitle, 80) || GAME_TITLES_MAP[rawGameId] || 'Cognitive Quest';
 
     const evaluation = evaluateCognitivePerformance({
       accuracyPercent: accuracy,
       responseTimeSec,
-      expectedTimeSec: expectedTimeSec || 20,
+      expectedTimeSec,
       mistakes,
-      totalAttempts: totalAttempts || (mistakes + 4),
-      currentDifficulty: currentDifficulty || 1,
+      totalAttempts,
+      currentDifficulty,
     });
 
-    const db = await getDbAsync();
-    const userId = db.users[0]?.id || 'user_kamla';
-
-    const gameTitlesMap: Record<string, string> = {
-      'memory-match': 'Memory Match',
-      'sequence-memory': 'Sequence Memory',
-      'different-one': 'Find the Different One',
-      'grocery-basket': 'Grocery Basket Recall',
-      'number-trail': 'Number Trail',
-      'pattern-match': 'Matrix Pattern Recall',
-      'sound-word-match': 'Daily Word & Sound Match',
-      'clock-reading': 'Clock Face Match',
-      'rhyme-completion': 'Rhyme & Word Completion',
-      'routine-timeline': 'Daily Routine Timeline',
-      'currency-calc': 'Rupee Tally & Market Math',
-      'color-stroop': 'Color & Word Reflex',
-    };
+    const db = await getDbForUserAsync(principal.userId, {
+      email: principal.email,
+      name: principal.name,
+    });
+    const userId = db.users[0]?.id || principal.userId;
 
     const newSession: GameSession = {
-      id: `s-${Date.now()}`,
+      id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       userId,
-      gameId,
-      gameTitle: gameTitle || gameTitlesMap[gameId] || 'Cognitive Quest',
+      gameId: rawGameId as GameId,
+      gameTitle: safeTitle,
       score: evaluation.score,
       accuracy,
       responseTimeSec,
       mistakes,
-      difficultyLevel: currentDifficulty || 1,
+      difficultyLevel: currentDifficulty,
       recommendedDifficulty: evaluation.recommendedDifficulty,
       feedbackText: evaluation.feedback,
       timestamp: new Date().toISOString(),
@@ -60,7 +84,6 @@ export async function POST(req: Request) {
 
     await addGameSessionAsync(newSession);
 
-    // Fast O(1) backward extraction of last 3 user scores
     const recentScores: number[] = [];
     for (let i = db.gameSessions.length - 1; i >= 0 && recentScores.length < 2; i--) {
       if (db.gameSessions[i].userId === userId) {
@@ -72,7 +95,7 @@ export async function POST(req: Request) {
     const declineAnalysis = analyzeSustainedDecline(recentScores);
     if (declineAnalysis.hasDecline) {
       const alert: CaregiverAlert = {
-        id: `alert-${Date.now()}`,
+        id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         userId,
         type: 'PERFORMANCE_DECLINE',
         message: declineAnalysis.explanation,
@@ -88,7 +111,7 @@ export async function POST(req: Request) {
       session: newSession,
       evaluation,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Failed to record game session' }, { status: 500 });
   }
 }

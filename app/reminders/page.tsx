@@ -104,11 +104,30 @@ export default function RemindersPage() {
     if (!title) return;
 
     try {
-      await fetch('/api/reminders', {
+      const res = await fetch('/api/reminders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, time, category, notes }),
       });
+      if (!res.ok) {
+        const offlineReminder = {
+          id: `rem-local-${Date.now()}`,
+          userId: 'local',
+          title,
+          time,
+          category,
+          isCompleted: false,
+          notes,
+          synced: false,
+          updatedAt: new Date().toISOString(),
+        };
+        setReminders((prev) => [...prev, offlineReminder]);
+        await saveReminderOffline(offlineReminder).catch(() => {});
+        setTitle('');
+        setNotes('');
+        setShowAddModal(false);
+        return;
+      }
       setTitle('');
       setNotes('');
       setShowAddModal(false);
@@ -306,8 +325,11 @@ export default function RemindersPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false);
+          }}
         >
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-5 shadow-2xl border-2 border-[#0B534B]">
+          <div className="bg-white rounded-3xl p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-5 shadow-2xl border-2 border-[#0B534B]">
             <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
               <h2 id="add-modal-title" className="text-xl sm:text-2xl font-extrabold text-[#111615]">
                 Add Daily Reminder
@@ -315,7 +337,7 @@ export default function RemindersPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="w-9 h-9 rounded-full hover:bg-[#F3F4F6] flex items-center justify-center text-[#6B7280] transition-colors"
+                className="w-11 h-11 rounded-full hover:bg-[#F3F4F6] flex items-center justify-center text-[#6B7280] transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />

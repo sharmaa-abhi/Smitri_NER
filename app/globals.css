@@ -400,7 +400,14 @@ html.text-scale-xlarge {
 }
 
 html.high-contrast-mode {
-  filter: contrast(115%);
+  --background: #FFFFFF;
+  --foreground: #000000;
+  --surface: #FFFFFF;
+  --surface-alt: #F1F5F4;
+  --border: #042420;
+  --text-primary: #000000;
+  --text-secondary: #111615;
+  --text-muted: #1F2937;
 }
 
 html.high-contrast-mode body {

@@ -1289,13 +1289,16 @@ export default function GamesHubPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="screen-choice-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setScreenChoiceModal(null);
+          }}
         >
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full space-y-6 shadow-2xl border-2 border-[#0B534B] relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl p-5 sm:p-8 max-w-xl w-full max-h-[90dvh] overflow-y-auto space-y-6 shadow-2xl border-2 border-[#0B534B] relative animate-in fade-in zoom-in-95 duration-200">
             {/* Close Button */}
             <button
               type="button"
               onClick={() => setScreenChoiceModal(null)}
-              className="absolute top-5 right-5 p-2 rounded-full hover:bg-[#F3F4F6] text-[#6B7280] hover:text-[#111615] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-[#F3F4F6] text-[#6B7280] hover:text-[#111615] transition-colors cursor-pointer"
               aria-label="Close screen selection"
             >
               <X className="w-5 h-5" />
@@ -1417,7 +1420,7 @@ export default function GamesHubPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-5 shadow-2xl border-2 border-[#0B534B]">
+          <div className="bg-white rounded-3xl p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto text-center space-y-5 shadow-2xl border-2 border-[#0B534B]">
             {/* Header Icon */}
             <div
               className="w-16 h-16 rounded-full mx-auto flex items-center justify-center shadow-md border-2 border-white"

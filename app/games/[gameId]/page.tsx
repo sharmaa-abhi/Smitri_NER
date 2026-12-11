@@ -500,7 +500,7 @@ function GameArenaContent() {
       )}
 
       {/* ─── 5. Spacious Active Game Stage ─── */}
-      <main className="bg-white rounded-3xl p-6 sm:p-10 border border-[#D5DFDC] shadow-xs min-h-[480px] flex flex-col items-center justify-center relative">
+      <section aria-label="Active game stage" className="bg-white rounded-3xl p-4 sm:p-8 lg:p-10 border border-[#D5DFDC] shadow-xs min-h-[420px] sm:min-h-[480px] flex flex-col items-center justify-center relative">
         {gameId === 'memory-match' && (
           <MemoryMatchArena key={`${gameKey}-${difficulty}`} difficulty={difficulty} onFinish={handleFinishGame} />
         )}
@@ -537,7 +537,7 @@ function GameArenaContent() {
         {gameId === 'color-stroop' && (
           <ColorStroopArena key={`${gameKey}-${difficulty}`} difficulty={difficulty} onFinish={handleFinishGame} />
         )}
-      </main>
+      </section>
 
       {/* ─── 6. Level Completion / Mastery Modal ─── */}
       {completionData && (
@@ -547,7 +547,7 @@ function GameArenaContent() {
           aria-modal="true"
           aria-labelledby="completion-title"
         >
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center space-y-6 shadow-xl border-2 border-[#0B534B]">
+          <div className="bg-white rounded-3xl p-5 sm:p-8 max-w-lg w-full max-h-[90dvh] overflow-y-auto text-center space-y-6 shadow-xl border-2 border-[#0B534B]">
             {/* Header Icon */}
             <div
               className="w-20 h-20 rounded-full mx-auto flex items-center justify-center shadow-md border-2 border-white"

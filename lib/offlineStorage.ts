@@ -46,6 +46,7 @@ export interface OfflineReminder {
 export interface SyncQueueItem {
   id?: number;
   type: 'GAME_RESULT' | 'REMINDER_STATUS' | 'PROFILE_UPDATE';
+  method?: 'POST' | 'PATCH' | 'PUT';
   endpoint: string;
   payload: any;
   createdAt: string;
@@ -163,6 +164,7 @@ export async function saveReminderOffline(reminder: OfflineReminder): Promise<vo
 
     const queueItem: SyncQueueItem = {
       type: 'REMINDER_STATUS',
+      method: 'PATCH',
       endpoint: '/api/reminders',
       payload: {
         id: reminder.id,
@@ -223,8 +225,16 @@ export async function syncOfflineDataWithServer(): Promise<{ syncedCount: number
 
     for (const item of items) {
       try {
+        const method =
+          item.method ||
+          (item.type === 'REMINDER_STATUS'
+            ? 'PATCH'
+            : item.type === 'PROFILE_UPDATE'
+            ? 'PUT'
+            : 'POST');
+
         const response = await fetch(item.endpoint, {
-          method: 'POST',
+          method,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(item.payload),
         });

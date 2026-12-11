@@ -49,6 +49,12 @@ const AuthContext = createContext<AuthContextType>({
 const STORAGE_KEY = "smitri_auth_user";
 const LOGGED_IN_KEY = "smitri_logged_in";
 
+function setAuthSessionCookie() {
+  if (typeof document === "undefined") return;
+  const secureAttr = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `smitri_auth=true; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax${secureAttr}`;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -83,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         localStorage.setItem(LOGGED_IN_KEY, "true");
         localStorage.setItem(STORAGE_KEY, JSON.stringify(authUser));
-        document.cookie = `smitri_auth=true; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+        setAuthSessionCookie();
       } catch (e) {
         console.warn("Storage write error", e);
       }
@@ -117,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsLoggedIn(true);
           localStorage.setItem(LOGGED_IN_KEY, "true");
           localStorage.setItem(STORAGE_KEY, JSON.stringify(authUser));
-          document.cookie = `smitri_auth=true; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+          setAuthSessionCookie();
           setIsLoaded(true);
           return;
         }
@@ -170,7 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(LOGGED_IN_KEY, "true");
       localStorage.setItem(STORAGE_KEY, JSON.stringify(finalUser));
-      document.cookie = `smitri_auth=true; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+      setAuthSessionCookie();
     } catch (e) {
       console.error("Failed to save auth state to localStorage", e);
     }
@@ -209,7 +215,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         localStorage.setItem(LOGGED_IN_KEY, "true");
         localStorage.setItem(STORAGE_KEY, JSON.stringify(finalUser));
-        document.cookie = `smitri_auth=true; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+        setAuthSessionCookie();
 
         return { success: true };
       }
@@ -280,7 +286,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       localStorage.setItem(LOGGED_IN_KEY, "true");
       localStorage.setItem(STORAGE_KEY, JSON.stringify(finalUser));
-      document.cookie = `smitri_auth=true; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+      setAuthSessionCookie();
 
       return { success: true };
     } catch (err: any) {

@@ -279,107 +279,195 @@ export function saveDb(data: DatabaseSchema): void {
   }
 }
 
+function buildDefaultUser(userId: string, seed?: Partial<User>): User {
+  return {
+    id: userId,
+    name: seed?.name || (userId === 'user_kamla' ? 'Kamla Devi' : 'Member'),
+    email: seed?.email || `${userId}@smitri.local`,
+    age: seed?.age ?? 68,
+    city: seed?.city,
+    doctorName: seed?.doctorName,
+    doctorPhone: seed?.doctorPhone,
+    caregiverRelation: seed?.caregiverRelation,
+    emergencyName: seed?.emergencyName || 'Caregiver',
+    emergencyPhone: seed?.emergencyPhone || '+91 98765 43210',
+    preferredLanguage: seed?.preferredLanguage || 'English',
+    difficultyLevel: seed?.difficultyLevel ?? 1,
+    dailyHydrationTarget: seed?.dailyHydrationTarget ?? 6,
+    currentHydrationGlasses: seed?.currentHydrationGlasses ?? 0,
+  };
+}
+
 /**
- * Cloud-first asynchronous DB reader backed by Supabase PostgreSQL (via Prisma)
- * with transparent, automatic fallback to local JSON store.
+ * User-scoped cloud-first DB reader backed by PostgreSQL (via Prisma)
+ * with transparent fallback to the local JSON store scoped to the caller.
  */
-export async function getDbAsync(): Promise<DatabaseSchema> {
+export async function getDbForUserAsync(
+  userId: string,
+  seedProfile?: Partial<User>
+): Promise<DatabaseSchema> {
   try {
     const { prisma } = await import('@/lib/prisma');
-    const [dbUsers, dbGames, dbReminders, dbAlerts] = await Promise.all([
-      prisma.user.findMany(),
-      prisma.gameSession.findMany({ orderBy: { timestamp: 'asc' } }),
-      prisma.reminder.findMany({ orderBy: { createdAt: 'asc' } }),
-      prisma.caregiverAlert.findMany({ orderBy: { createdAt: 'desc' } }),
+    let dbUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { id: userId },
+          { supabaseId: userId },
+          ...(seedProfile?.email ? [{ email: seedProfile.email }] : []),
+        ],
+      },
+    });
+
+    if (!dbUser) {
+      const defaults = buildDefaultUser(userId, seedProfile);
+      dbUser = await prisma.user.create({
+        data: {
+          id: userId,
+          name: defaults.name,
+          email: defaults.email,
+          age: defaults.age,
+          emergencyName: defaults.emergencyName,
+          emergencyPhone: defaults.emergencyPhone,
+          preferredLanguage: defaults.preferredLanguage,
+          difficultyLevel: defaults.difficultyLevel,
+          dailyHydrationTarget: defaults.dailyHydrationTarget ?? 6,
+          currentHydrationGlasses: defaults.currentHydrationGlasses ?? 0,
+        },
+      });
+    }
+
+    const [dbGames, dbReminders, dbAlerts] = await Promise.all([
+      prisma.gameSession.findMany({
+        where: { userId: dbUser.id },
+        orderBy: { timestamp: 'asc' },
+      }),
+      prisma.reminder.findMany({
+        where: { userId: dbUser.id },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.caregiverAlert.findMany({
+        where: { userId: dbUser.id },
+        orderBy: { createdAt: 'desc' },
+      }),
     ]);
 
-    if (dbUsers.length > 0) {
-      const mappedData: DatabaseSchema = {
-        users: dbUsers.map((u) => ({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          age: u.age,
-          city: u.city || undefined,
-          doctorName: u.doctorName || undefined,
-          doctorPhone: u.doctorPhone || undefined,
-          caregiverRelation: u.caregiverRelation || undefined,
-          emergencyName: u.emergencyName,
-          emergencyPhone: u.emergencyPhone,
-          preferredLanguage: u.preferredLanguage,
-          difficultyLevel: u.difficultyLevel,
-          dailyHydrationTarget: u.dailyHydrationTarget,
-          currentHydrationGlasses: u.currentHydrationGlasses,
-        })),
-        gameSessions: dbGames.map((g) => ({
-          id: g.id,
-          userId: g.userId,
-          gameId: g.gameId as any,
-          gameTitle: g.gameTitle,
-          score: g.score,
-          accuracy: g.accuracy,
-          responseTimeSec: g.responseTimeSec,
-          mistakes: g.mistakes,
-          difficultyLevel: g.difficultyLevel,
-          recommendedDifficulty: g.recommendedDifficulty,
-          feedbackText: g.feedbackText || '',
-          timestamp: g.timestamp.toISOString(),
-          realWorldScenario: g.realWorldScenario || undefined,
-        })),
-        reminders: dbReminders.map((r) => ({
-          id: r.id,
-          userId: r.userId,
-          title: r.title,
-          time: r.time,
-          category: r.category as any,
-          isCompleted: r.isCompleted,
-          notes: r.notes || undefined,
-          dosage: r.dosage || undefined,
-          priority: (r.priority as any) || 'ROUTINE',
-        })),
-        caregiverAlerts: dbAlerts.map((a) => ({
-          id: a.id,
-          userId: a.userId,
-          type: a.type as any,
-          message: a.message,
-          severity: a.severity as any,
-          date: a.date,
-          isResolved: a.isResolved,
-        })),
-      };
-
-      // Keep local store cached in background
-      cachedDb = mappedData;
-      return mappedData;
-    }
+    return {
+      users: [
+        {
+          id: dbUser.id,
+          name: dbUser.name,
+          email: dbUser.email,
+          age: dbUser.age,
+          city: dbUser.city || undefined,
+          doctorName: dbUser.doctorName || undefined,
+          doctorPhone: dbUser.doctorPhone || undefined,
+          caregiverRelation: dbUser.caregiverRelation || undefined,
+          emergencyName: dbUser.emergencyName,
+          emergencyPhone: dbUser.emergencyPhone,
+          preferredLanguage: dbUser.preferredLanguage,
+          difficultyLevel: dbUser.difficultyLevel,
+          dailyHydrationTarget: dbUser.dailyHydrationTarget,
+          currentHydrationGlasses: dbUser.currentHydrationGlasses,
+        },
+      ],
+      gameSessions: dbGames.map((g) => ({
+        id: g.id,
+        userId: g.userId,
+        gameId: g.gameId as any,
+        gameTitle: g.gameTitle,
+        score: g.score,
+        accuracy: g.accuracy,
+        responseTimeSec: g.responseTimeSec,
+        mistakes: g.mistakes,
+        difficultyLevel: g.difficultyLevel,
+        recommendedDifficulty: g.recommendedDifficulty,
+        feedbackText: g.feedbackText || '',
+        timestamp: g.timestamp.toISOString(),
+        realWorldScenario: g.realWorldScenario || undefined,
+      })),
+      reminders: dbReminders.map((r) => ({
+        id: r.id,
+        userId: r.userId,
+        title: r.title,
+        time: r.time,
+        category: r.category as any,
+        isCompleted: r.isCompleted,
+        notes: r.notes || undefined,
+        dosage: r.dosage || undefined,
+        priority: (r.priority as any) || 'ROUTINE',
+      })),
+      caregiverAlerts: dbAlerts.map((a) => ({
+        id: a.id,
+        userId: a.userId,
+        type: a.type as any,
+        message: a.message,
+        severity: a.severity as any,
+        date: a.date,
+        isResolved: a.isResolved,
+      })),
+    };
   } catch (err) {
     console.warn('Prisma cloud database read failed, falling back to local store:', err);
   }
 
-  return getDb();
+  const localDb = getDb();
+  let localUser = localDb.users.find(
+    (u) => u.id === userId || (seedProfile?.email && u.email === seedProfile.email)
+  );
+  if (!localUser) {
+    localUser = buildDefaultUser(userId, seedProfile);
+    localDb.users.push(localUser);
+    saveDb(localDb);
+  }
+
+  return {
+    users: [localUser],
+    gameSessions: localDb.gameSessions.filter((g) => g.userId === localUser!.id),
+    reminders: localDb.reminders.filter((r) => r.userId === localUser!.id),
+    caregiverAlerts: localDb.caregiverAlerts.filter((a) => a.userId === localUser!.id),
+  };
 }
 
-export async function upsertUserAsync(userData: Partial<User>): Promise<User> {
+/**
+ * Legacy helper retained for scripts; scopes to first user if no userId given.
+ */
+export async function getDbAsync(): Promise<DatabaseSchema> {
+  return getDbForUserAsync('user_kamla');
+}
+
+export async function upsertUserForUserAsync(
+  userId: string,
+  authEmail: string | undefined,
+  userData: Partial<User>
+): Promise<User> {
   const localDb = getDb();
-  const baseUser = localDb.users[0] || {
-    id: 'user_kamla',
-    name: 'Kamla Devi',
-    email: 'kamla.devi@example.com',
-    age: 68,
-    emergencyName: 'Rahul (Son / Caregiver)',
-    emergencyPhone: '+91 98765 43210',
-    preferredLanguage: 'English',
-    difficultyLevel: 1,
+  const idx = localDb.users.findIndex((u) => u.id === userId);
+  const baseUser = idx >= 0 ? localDb.users[idx] : buildDefaultUser(userId, { email: authEmail });
+
+  const updatedUser: User = {
+    ...baseUser,
+    ...userData,
+    id: baseUser.id,
+    email: authEmail || baseUser.email,
   };
 
-  const updatedUser: User = { ...baseUser, ...userData };
-  localDb.users[0] = updatedUser;
+  if (idx >= 0) {
+    localDb.users[idx] = updatedUser;
+  } else {
+    localDb.users.push(updatedUser);
+  }
   saveDb(localDb);
 
   try {
     const { prisma } = await import('@/lib/prisma');
     const existing = await prisma.user.findFirst({
-      where: userData.email ? { email: userData.email } : undefined,
+      where: {
+        OR: [
+          { id: userId },
+          { supabaseId: userId },
+          ...(updatedUser.email ? [{ email: updatedUser.email }] : []),
+        ],
+      },
     });
 
     if (existing) {
@@ -403,9 +491,9 @@ export async function upsertUserAsync(userData: Partial<User>): Promise<User> {
     } else {
       await prisma.user.create({
         data: {
-          id: updatedUser.id,
+          id: userId,
           name: updatedUser.name,
-          email: updatedUser.email || `user_${Date.now()}@example.com`,
+          email: updatedUser.email || `${userId}@smitri.local`,
           age: updatedUser.age,
           city: updatedUser.city,
           doctorName: updatedUser.doctorName,
@@ -427,6 +515,10 @@ export async function upsertUserAsync(userData: Partial<User>): Promise<User> {
   return updatedUser;
 }
 
+export async function upsertUserAsync(userData: Partial<User>): Promise<User> {
+  return upsertUserForUserAsync(userData.id || 'user_kamla', userData.email, userData);
+}
+
 export async function addGameSessionAsync(session: GameSession): Promise<void> {
   const localDb = getDb();
   localDb.gameSessions.push(session);
@@ -434,16 +526,29 @@ export async function addGameSessionAsync(session: GameSession): Promise<void> {
 
   try {
     const { prisma } = await import('@/lib/prisma');
-    let user = await prisma.user.findFirst({ where: { id: session.userId } });
+    let user = await prisma.user.findFirst({
+      where: { OR: [{ id: session.userId }, { supabaseId: session.userId }] },
+    });
     if (!user) {
-      user = await prisma.user.findFirst();
+      const defaults = buildDefaultUser(session.userId);
+      user = await prisma.user.create({
+        data: {
+          id: session.userId,
+          name: defaults.name,
+          email: defaults.email,
+          age: defaults.age,
+          emergencyName: defaults.emergencyName,
+          emergencyPhone: defaults.emergencyPhone,
+          preferredLanguage: defaults.preferredLanguage,
+          difficultyLevel: defaults.difficultyLevel,
+        },
+      });
     }
-    const resolvedUserId = user ? user.id : session.userId;
 
     await prisma.gameSession.create({
       data: {
         id: session.id,
-        userId: resolvedUserId,
+        userId: user.id,
         gameId: session.gameId,
         gameTitle: session.gameTitle,
         score: session.score,
@@ -458,7 +563,7 @@ export async function addGameSessionAsync(session: GameSession): Promise<void> {
       },
     });
 
-    if (user && session.recommendedDifficulty) {
+    if (session.recommendedDifficulty) {
       await prisma.user.update({
         where: { id: user.id },
         data: { difficultyLevel: session.recommendedDifficulty },
@@ -476,14 +581,29 @@ export async function addReminderAsync(reminder: Reminder): Promise<void> {
 
   try {
     const { prisma } = await import('@/lib/prisma');
-    let user = await prisma.user.findFirst({ where: { id: reminder.userId } });
-    if (!user) user = await prisma.user.findFirst();
-    const resolvedUserId = user ? user.id : reminder.userId;
+    let user = await prisma.user.findFirst({
+      where: { OR: [{ id: reminder.userId }, { supabaseId: reminder.userId }] },
+    });
+    if (!user) {
+      const defaults = buildDefaultUser(reminder.userId);
+      user = await prisma.user.create({
+        data: {
+          id: reminder.userId,
+          name: defaults.name,
+          email: defaults.email,
+          age: defaults.age,
+          emergencyName: defaults.emergencyName,
+          emergencyPhone: defaults.emergencyPhone,
+          preferredLanguage: defaults.preferredLanguage,
+          difficultyLevel: defaults.difficultyLevel,
+        },
+      });
+    }
 
     await prisma.reminder.create({
       data: {
         id: reminder.id,
-        userId: resolvedUserId,
+        userId: user.id,
         title: reminder.title,
         time: reminder.time,
         category: reminder.category,
@@ -496,6 +616,48 @@ export async function addReminderAsync(reminder: Reminder): Promise<void> {
   } catch (err) {
     console.warn('Prisma reminder sync failed, saved locally:', err);
   }
+}
+
+export async function updateReminderStatusForUserAsync(
+  id: string,
+  userId: string,
+  isCompleted: boolean
+): Promise<Reminder | null> {
+  const localDb = getDb();
+  const reminder = localDb.reminders.find((r) => r.id === id && r.userId === userId);
+  if (reminder) {
+    reminder.isCompleted = isCompleted;
+    saveDb(localDb);
+  }
+
+  let prismaUpdated = false;
+  try {
+    const { prisma } = await import('@/lib/prisma');
+    const user = await prisma.user.findFirst({
+      where: { OR: [{ id: userId }, { supabaseId: userId }] },
+    });
+    const resolvedUserId = user?.id || userId;
+    const result = await prisma.reminder.updateMany({
+      where: { id, userId: resolvedUserId },
+      data: { isCompleted },
+    });
+    prismaUpdated = result.count > 0;
+  } catch (err) {
+    console.warn('Prisma reminder update sync failed, updated locally:', err);
+  }
+
+  if (reminder) return reminder;
+  if (prismaUpdated) {
+    return {
+      id,
+      userId,
+      title: '',
+      time: '',
+      category: 'CUSTOM',
+      isCompleted,
+    };
+  }
+  return null;
 }
 
 export async function updateReminderStatusAsync(id: string, isCompleted: boolean): Promise<void> {
@@ -524,14 +686,29 @@ export async function addCaregiverAlertAsync(alert: CaregiverAlert): Promise<voi
 
   try {
     const { prisma } = await import('@/lib/prisma');
-    let user = await prisma.user.findFirst({ where: { id: alert.userId } });
-    if (!user) user = await prisma.user.findFirst();
-    const resolvedUserId = user ? user.id : alert.userId;
+    let user = await prisma.user.findFirst({
+      where: { OR: [{ id: alert.userId }, { supabaseId: alert.userId }] },
+    });
+    if (!user) {
+      const defaults = buildDefaultUser(alert.userId);
+      user = await prisma.user.create({
+        data: {
+          id: alert.userId,
+          name: defaults.name,
+          email: defaults.email,
+          age: defaults.age,
+          emergencyName: defaults.emergencyName,
+          emergencyPhone: defaults.emergencyPhone,
+          preferredLanguage: defaults.preferredLanguage,
+          difficultyLevel: defaults.difficultyLevel,
+        },
+      });
+    }
 
     await prisma.caregiverAlert.create({
       data: {
         id: alert.id,
-        userId: resolvedUserId,
+        userId: user.id,
         type: alert.type,
         message: alert.message,
         severity: alert.severity,

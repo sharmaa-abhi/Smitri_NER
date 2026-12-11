@@ -56,11 +56,25 @@ export default function Navbar() {
     { name: t("nav_progress") || "Progress", href: "/progress" },
   ];
 
+  const secondaryNav = [
+    { name: t("nav_features") || "Features", href: "/features" },
+    { name: "Results", href: "/results" },
+    { name: t("nav_blog") || "Blog", href: "/blog" },
+    { name: "Case Studies", href: "/case-studies" },
+  ];
+
   const currentNav = isLoaded && isLoggedIn ? authNav : guestNav;
 
   return (
-    <header className="sticky top-3 sm:top-4 z-50 overflow-x-clip px-3 sm:px-6 lg:px-8 xl:px-10 w-full max-w-[1536px] 2xl:max-w-[1720px] mx-auto mb-4 sm:mb-6 pointer-events-none transition-all duration-300 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none">
-      <div className="relative">
+    <header className="sticky top-0 lg:top-4 z-40 overflow-x-clip px-0 lg:px-8 xl:px-10 w-full max-w-[1536px] 2xl:max-w-[1720px] mx-auto mb-0 lg:mb-6 pointer-events-none transition-all duration-300 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none">
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-[#042420]/30 backdrop-blur-[1px] z-40 pointer-events-auto lg:hidden"
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+      <div className="relative z-50">
         {/* Subtle Ambient Gradient Aura behind Floating Navbar */}
         <div 
           className="absolute -inset-x-3 sm:-inset-x-4 -top-3 h-20 -z-10 pointer-events-none overflow-hidden blur-2xl opacity-65 transition-opacity"
@@ -195,26 +209,26 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* MOBILE & TABLET FLOATING CAPSULE (< lg: 1024px) */}
-        <div className="lg:hidden flex min-w-0 items-center justify-between gap-1 p-1.5 sm:gap-2 sm:px-4 sm:py-2.5 rounded-[24px] bg-white/90 backdrop-blur-xl border border-white/80 shadow-[0_4px_20px_-2px_rgba(11,83,75,0.08),0_1px_3px_rgba(0,0,0,0.02)] pointer-events-auto">
+        {/* MOBILE & TABLET STICKY COMPACT APP HEADER (< lg: 1024px) */}
+        <div className="lg:hidden flex min-w-0 items-center justify-between gap-2 px-3 sm:px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:py-2.5 bg-white/95 backdrop-blur-xl border-b border-[#D5DFDC] shadow-[0_2px_16px_rgba(11,83,75,0.06)] pointer-events-auto">
           
           {/* Brand Logo */}
           <Link 
             href="/" 
-            className="flex min-w-0 shrink items-center gap-2 group cursor-pointer"
+            className="flex min-w-0 min-h-[44px] shrink items-center gap-2 group cursor-pointer"
             aria-label="Smitri_NER Home"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0B534B] via-[#0E685E] to-[#10B981] text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0B534B] via-[#0E685E] to-[#10B981] text-white flex items-center justify-center shadow-xs shrink-0">
               <Brain className="w-4 h-4 text-white" />
             </div>
             <div className="flex min-w-0 items-center gap-1">
-              <span className="truncate text-sm sm:text-lg font-black tracking-tight text-[#0B534B]">Smitri</span>
+              <span className="truncate text-base sm:text-lg font-black tracking-tight text-[#0B534B]">Smitri</span>
               <span className="hidden min-[360px]:inline rounded-md border border-[#93CEC5]/60 bg-[#E6F4F1] px-1.5 py-0.5 text-[10px] font-black text-[#0B534B]">NER</span>
             </div>
           </Link>
 
-          {/* Right Mobile Actions: Language + Dashboard CTA + Menu Toggle */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          {/* Right Mobile Actions: Language + SOS + Auth + Menu Toggle */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div className="hidden sm:block">
               <LanguageSelector buttonVariant="translucent" />
             </div>
@@ -226,12 +240,12 @@ export default function Navbar() {
               title={t("nav_emergency") || "Emergency SOS"}
               aria-label={t("nav_emergency") || "Emergency SOS"}
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-red-600 animate-pulse" />
+              <ShieldAlert className="w-4 h-4 text-red-600 animate-pulse" />
               <span className="hidden min-[360px]:inline">SOS</span>
             </Link>
 
             <Show when="signed-in">
-              <div className="flex items-center justify-center min-h-[38px]">
+              <div className="flex items-center justify-center min-h-[44px] min-w-[44px]">
                 <UserButton />
               </div>
             </Show>
@@ -248,12 +262,11 @@ export default function Navbar() {
               </SignInButton>
             </Show>
 
-
             {/* Accessible Hamburger Menu Button */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-full border border-[#D5DFDC] bg-white/80 hover:bg-[#E6F4F1] transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-full border border-[#D5DFDC] bg-white hover:bg-[#E6F4F1] transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
@@ -265,10 +278,10 @@ export default function Navbar() {
 
         {/* MOBILE GLASSMORPHIC DRAWER SHEET */}
         {mobileMenuOpen && (
-          <div id="mobile-nav-drawer" className="lg:hidden mt-3 max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-white/80 rounded-[28px] p-5 sm:p-6 shadow-[0_20px_60px_rgba(11,83,75,0.18)] space-y-4 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-auto">
+          <div id="mobile-nav-drawer" className="lg:hidden mx-3 mt-2 max-h-[calc(100dvh-6.5rem)] overflow-y-auto bg-white/98 backdrop-blur-2xl border border-[#D5DFDC] rounded-[28px] p-5 sm:p-6 shadow-[0_20px_60px_rgba(11,83,75,0.22)] space-y-4 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-auto">
             
             {/* Regional Dialect Selector Row */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#EBF0EE]">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EBF0EE]">
               <span className="text-xs font-black tracking-wider text-[#111615] uppercase">
                 {t("select_language_title") || "Select Dialect / ভাষা"}
               </span>
@@ -278,15 +291,15 @@ export default function Navbar() {
             {/* Auth Session State inside Drawer */}
             <div className="pb-2">
               <Show when="signed-in">
-                <div className="bg-[#E6F4F1]/80 rounded-2xl p-3 border border-[#0B534B]/20 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                <div className="bg-[#E6F4F1]/80 rounded-2xl p-3 border border-[#0B534B]/20 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
                     <UserButton />
-                    <span className="text-xs font-bold text-[#111615]">{user?.name || "Active Session"}</span>
+                    <span className="text-xs font-bold text-[#111615] truncate">{user?.name || "Active Session"}</span>
                   </div>
                   <Link
                     href="/emergency"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-red-600 bg-red-50 border border-red-200 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-red-700 bg-red-50 border border-red-200 cursor-pointer shrink-0"
                   >
                     <ShieldAlert className="w-3.5 h-3.5 text-red-600 animate-pulse" />
                     <span>SOS</span>
@@ -299,7 +312,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-bold text-[#0B534B] bg-[#E6F4F1] hover:bg-[#d4ede7] border border-[#0B534B]/20 text-center cursor-pointer"
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-bold text-[#0B534B] bg-[#E6F4F1] hover:bg-[#d4ede7] border border-[#0B534B]/20 text-center cursor-pointer"
                     >
                       <LogIn className="w-4 h-4" />
                       <span>Sign In</span>
@@ -309,7 +322,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#0B534B] to-[#10B981] shadow-xs text-center cursor-pointer"
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#0B534B] to-[#10B981] shadow-xs text-center cursor-pointer"
                     >
                       <span>Sign Up →</span>
                     </button>
@@ -318,8 +331,7 @@ export default function Navbar() {
               </Show>
             </div>
 
-
-            {/* Dynamic Navigation links */}
+            {/* Primary Navigation links */}
             <div className="space-y-1">
               <span className="text-xs font-bold tracking-wider text-[#5A6A66]">
                 {t("nav_navigation") || "Navigation"}
@@ -341,6 +353,33 @@ export default function Navbar() {
                     >
                       <span>{item.name}</span>
                       {isActive && <span className="w-2 h-2 rounded-full bg-[#10B981]" />}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Secondary Explore Links */}
+            <div className="space-y-1 border-t border-[#EBF0EE] pt-3">
+              <span className="text-xs font-bold tracking-wider text-[#5A6A66]">
+                Explore
+              </span>
+              <div className="grid grid-cols-2 gap-1.5 pt-1">
+                {secondaryNav.map((item) => {
+                  const isActive = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[#0B534B] text-white border-[#0B534B]"
+                          : "bg-[#F6F8F7] text-[#111615] border-[#D5DFDC] hover:bg-[#E6F4F1]"
+                      }`}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      <span>{item.name}</span>
                     </Link>
                   );
                 })}

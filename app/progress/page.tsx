@@ -32,9 +32,9 @@ export default function ProgressPage() {
 
   useEffect(() => {
     fetch('/api/dashboard')
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((res) => {
-        setData(res);
+        if (res) setData(res);
         setLoading(false);
       })
       .catch(() => setLoading(false));

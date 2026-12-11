@@ -34,6 +34,9 @@ export async function dispatchCaregiverAlert(
   const results: AlertDispatchResult[] = [];
   const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  const escapeMarkdown = (text: string) =>
+    text.replace(/([_*`\[\]])/g, '\\$1');
+
   const alertTitles = {
     MISSED_MEDICINE: '🚨 Missed Medication Alert',
     SUSTAINED_DECLINE: '⚠️ Cognitive Decline Trend Detected',
@@ -41,12 +44,14 @@ export async function dispatchCaregiverAlert(
     TEST_ALERT: '🔔 Caregiver Alert System Test',
   };
 
-  const messageText = `*${alertTitles[payload.alertType]}*\n` +
-    `Patient: ${payload.patientName}\n` +
-    `Details: ${payload.details}\n` +
-    `Time: ${timestamp}\n` +
-    `Caregiver Contact: ${payload.caregiverPhone}\n\n` +
-    `_Sent via Smitri_NER Senior Cognitive Safety System_`;
+  const title = alertTitles[payload.alertType] || alertTitles.TEST_ALERT;
+
+  const messageText = `*${title}*\n` +
+    `Patient: ${escapeMarkdown(payload.patientName)}\n` +
+    `Details: ${escapeMarkdown(payload.details)}\n` +
+    `Time: ${escapeMarkdown(timestamp)}\n` +
+    `Caregiver Contact: ${escapeMarkdown(payload.caregiverPhone)}\n\n` +
+    `_Sent via Smitri\\_NER Senior Cognitive Safety System_`;
 
   // 1. Telegram Bot (100% Free Forever)
   const tgToken = process.env.TELEGRAM_BOT_TOKEN;

@@ -24,8 +24,10 @@ export default function EmergencyPage() {
 
   useEffect(() => {
     fetch('/api/profile')
-      .then((res) => res.json())
-      .then((data) => setUser(data.user))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) setUser(data.user);
+      })
       .catch((e) => console.error(e));
   }, []);
 

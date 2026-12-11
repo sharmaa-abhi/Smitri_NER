@@ -1,34 +1,71 @@
 import { NextResponse } from 'next/server';
-import { getDbAsync, addCaregiverAlertAsync, CaregiverAlert } from '@/lib/db';
+import { getDbForUserAsync, addCaregiverAlertAsync, CaregiverAlert } from '@/lib/db';
 import { dispatchCaregiverAlert, CaregiverAlertPayload } from '@/lib/alerts';
+import {
+  resolveAuthenticatedUser,
+  sanitizePhone,
+  sanitizeText,
+  unauthorizedResponse,
+} from '@/lib/apiAuth';
+
+const ALLOWED_ALERT_TYPES = new Set<CaregiverAlertPayload['alertType']>([
+  'MISSED_MEDICINE',
+  'SUSTAINED_DECLINE',
+  'SOS_EMERGENCY',
+  'TEST_ALERT',
+]);
+
+const ALLOWED_SEVERITIES = new Set<CaregiverAlertPayload['severity']>([
+  'HIGH',
+  'MEDIUM',
+  'INFO',
+]);
 
 export async function POST(req: Request) {
   try {
-    const body: CaregiverAlertPayload = await req.json();
+    const principal = await resolveAuthenticatedUser();
+    if (!principal) {
+      return unauthorizedResponse();
+    }
 
-    const db = await getDbAsync();
-    const user = db.users[0] || { id: 'user_kamla', name: 'Kamla Devi', emergencyPhone: '+91 98765 43210' };
-
-    const payload: CaregiverAlertPayload = {
-      alertType: body.alertType || 'TEST_ALERT',
-      patientName: body.patientName || user.name,
-      caregiverPhone: body.caregiverPhone || user.emergencyPhone,
-      details: body.details || 'Automated caregiver notification check.',
-      severity: body.severity || 'MEDIUM',
+    const body = await req.json();
+    const db = await getDbForUserAsync(principal.userId, {
+      email: principal.email,
+      name: principal.name,
+    });
+    const user = db.users[0] || {
+      id: principal.userId,
+      name: principal.name || 'Member',
+      emergencyPhone: '+91 98765 43210',
     };
 
-    // 1. Dispatch through multi-channel provider
+    const rawAlertType = body?.alertType;
+    const alertType: CaregiverAlertPayload['alertType'] = ALLOWED_ALERT_TYPES.has(rawAlertType)
+      ? rawAlertType
+      : 'TEST_ALERT';
+    const severity: CaregiverAlertPayload['severity'] = ALLOWED_SEVERITIES.has(body?.severity)
+      ? body.severity
+      : 'MEDIUM';
+
+    const payload: CaregiverAlertPayload = {
+      alertType,
+      patientName: sanitizeText(body?.patientName, 80) || user.name,
+      caregiverPhone: sanitizePhone(body?.caregiverPhone) || user.emergencyPhone,
+      details: sanitizeText(body?.details, 300) || 'Automated caregiver notification check.',
+      severity,
+    };
+
     const dispatchResults = await dispatchCaregiverAlert(payload);
 
-    // 2. Persist alert to database
     const newAlert: CaregiverAlert = {
-      id: `alert-${Date.now()}`,
-      userId: user.id || 'user_kamla',
-      type: payload.alertType === 'MISSED_MEDICINE' 
-        ? 'MISSED_MEDICATION' 
-        : payload.alertType === 'SOS_EMERGENCY'
-        ? 'EMERGENCY_TRIGGER'
-        : 'PERFORMANCE_DECLINE',
+      id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: user.id,
+      type:
+        payload.alertType === 'MISSED_MEDICINE'
+          ? 'MISSED_MEDICATION'
+          : payload.alertType === 'SOS_EMERGENCY'
+          ? 'EMERGENCY_TRIGGER'
+          : 'PERFORMANCE_DECLINE',
       message: payload.details,
       severity: payload.severity,
       date: new Date().toLocaleDateString(),
@@ -43,10 +80,7 @@ export async function POST(req: Request) {
       dispatchResults,
       message: 'Caregiver multi-channel alert dispatched successfully',
     });
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'Failed to dispatch caregiver alert', details: String(error) },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ error: 'Failed to dispatch caregiver alert' }, { status: 500 });
   }
 }

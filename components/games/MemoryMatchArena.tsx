@@ -157,12 +157,12 @@ export default function MemoryMatchArena({ difficulty, onFinish }: Props) {
       </div>
 
       <div
-        className={`grid gap-3 sm:gap-4 w-full max-w-xl mx-auto ${
+        className={`grid gap-2.5 sm:gap-4 w-full max-w-xl mx-auto ${
           cards.length <= 8
-            ? 'grid-cols-4 max-w-md'
+            ? 'grid-cols-2 min-[360px]:grid-cols-4 max-w-md'
             : cards.length <= 12
-            ? 'grid-cols-4 sm:grid-cols-4 max-w-lg'
-            : 'grid-cols-4 max-w-xl'
+            ? 'grid-cols-3 min-[380px]:grid-cols-4 max-w-lg'
+            : 'grid-cols-3 min-[400px]:grid-cols-4 max-w-xl'
         }`}
       >
         {cards.map((card, idx) => {

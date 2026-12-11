@@ -56,11 +56,13 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetch('/api/dashboard')
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((res) => {
-        setData(res);
-        if (res.user?.currentHydrationGlasses) {
-          setHydrationCount(res.user.currentHydrationGlasses);
+        if (res) {
+          setData(res);
+          if (res.user?.currentHydrationGlasses) {
+            setHydrationCount(res.user.currentHydrationGlasses);
+          }
         }
         setLoading(false);
       })
@@ -460,27 +462,28 @@ export default function DashboardPage() {
               {reminders.map((rem: any, idx: number) => {
                 const isDone = rem.isCompleted;
                 return (
-                  <div
+                  <button
                     key={rem.id || idx}
+                    type="button"
                     onClick={() => markReminderDone(rem.id, isDone)}
-                    className={`p-4 sm:p-5 rounded-xl border transition-all cursor-pointer flex items-start justify-between gap-4 ${
+                    aria-pressed={isDone}
+                    className={`w-full text-left p-4 sm:p-5 rounded-xl border transition-all cursor-pointer flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 sm:gap-4 ${
                       isDone 
                         ? 'bg-[#F9FAFB] border-[#E5E7EB] opacity-75' 
                         : 'bg-white hover:bg-[#F0FDF4] border-[#D5DFDC] shadow-xs hover:border-[#0B534B]'
                     }`}
                   >
-                    <div className="flex items-start gap-3.5">
-                      <button
-                        type="button"
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      <span
+                        aria-hidden="true"
                         className={`w-7 h-7 mt-0.5 rounded-lg border-2 flex items-center justify-center transition-all flex-shrink-0 ${
                           isDone
                             ? 'bg-[#059669] border-[#059669] text-white'
-                            : 'border-[#D5DFDC] bg-white hover:border-[#0B534B]'
+                            : 'border-[#D5DFDC] bg-white'
                         }`}
-                        aria-label={isDone ? "Completed" : "Mark done"}
                       >
                         {isDone && <CheckCircle2 className="w-4 h-4" />}
-                      </button>
+                      </span>
 
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -526,7 +529,7 @@ export default function DashboardPage() {
                     }`}>
                       {rem.category}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -538,7 +541,7 @@ export default function DashboardPage() {
                 <span className="text-xs text-[#5A6A66]">Shared with caregiver daily</span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setMoodStatus('great')}
